@@ -44,10 +44,10 @@ jobs:
         include:
           - os: windows-latest
             artifact: agy-manager-windows-x64
-          - os: macos-14
-            artifact: agy-manager-macos-arm64
+          # 只构建 Intel 版 Mac 包：Apple 芯片(M 系列)可经 Rosetta 兼容运行。
+          # macos-14(arm64) runner 对本账户不可用（任务会被秒取消），故不启用。
           - os: macos-13
-            artifact: agy-manager-macos-x64
+            artifact: agy-manager-macos
     steps:
       - uses: actions/checkout@v4
 

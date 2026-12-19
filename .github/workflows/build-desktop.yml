@@ -1,13 +1,23 @@
 name: Build desktop app
 
-# Produces the Windows .exe and macOS .app bundles with PyInstaller.
-# - Push a tag like v1.0.0  -> builds + attaches the zips to a GitHub Release.
-# - Run manually (Actions tab -> Run workflow) -> builds + uploads artifacts.
-# - PRs touching the app     -> build only, as a smoke test.
+# 在真机上用 PyInstaller 打出 Windows .exe 和 macOS .app，并发布到 GitHub Release。
+# - 手动触发(Actions -> Run workflow) 或推送到 main 变更 -> 发布到 "latest" 预发布。
+# - 推送 v* 标签 -> 发布到同名正式 Release。
+# - PR -> 仅构建验证，不发布。
+#
+# 采用 Release(而非 artifact)交付，因为 artifact 有存储配额限制；Release 资产不占该配额。
 
 on:
   push:
     tags: ["v*"]
+    branches: ["main"]
+    paths:
+      - "gui.py"
+      - "manager.py"
+      - "packaging/**"
+      - "assets/**"
+      - "requirements-gui.txt"
+      - ".github/workflows/build-desktop.yml"
   workflow_dispatch:
   pull_request:
     paths:
@@ -18,15 +28,15 @@ on:
       - ".github/workflows/build-desktop.yml"
 
 permissions:
-  contents: write # needed to create the Release on tag pushes
+  contents: write
 
 concurrency:
   group: build-desktop-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
-    name: Build (${{ matrix.artifact }})
+    name: 构建 (${{ matrix.artifact }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -34,9 +44,9 @@ jobs:
         include:
           - os: windows-latest
             artifact: agy-manager-windows-x64
-          - os: macos-14 # Apple Silicon (arm64)
+          - os: macos-14
             artifact: agy-manager-macos-arm64
-          - os: macos-13 # Intel (x64)
+          - os: macos-13
             artifact: agy-manager-macos-x64
     steps:
       - uses: actions/checkout@v4
@@ -45,54 +55,44 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install dependencies
+      - name: 安装依赖
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-gui.txt pyinstaller
 
-      - name: Build with PyInstaller
+      - name: PyInstaller 打包
         run: pyinstaller packaging/agy-manager.spec --noconfirm
 
-      - name: Package (Windows)
+      - name: 打包产物 (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: |
-          Compress-Archive -Path dist/agy-manager.exe -DestinationPath ${{ matrix.artifact }}.zip -Force
+        run: Compress-Archive -Path dist/agy-manager.exe -DestinationPath ${{ matrix.artifact }}.zip -Force
 
-      - name: Package (macOS)
+      - name: 打包产物 (macOS)
         if: runner.os == 'macOS'
         run: |
-          # Ad-hoc sign so the bundle is internally consistent. Users will still
-          # need to clear quarantine (right-click > Open) unless you notarize.
           codesign --force --deep --sign - "dist/agy-manager.app" || true
           ditto -c -k --keepParent "dist/agy-manager.app" "${{ matrix.artifact }}.zip"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.artifact }}
-          path: ${{ matrix.artifact }}.zip
-          if-no-files-found: error
-
-  release:
-    name: Attach to Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-          merge-multiple: true
-
-      - name: Create / update GitHub Release
+      - name: 发布到 Release
+        if: github.event_name != 'pull_request'
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" artifacts/*.zip \
-            --repo "${GITHUB_REPOSITORY}" \
-            --title "${GITHUB_REF_NAME}" \
-            --generate-notes \
-          || gh release upload "${GITHUB_REF_NAME}" artifacts/*.zip \
-            --repo "${GITHUB_REPOSITORY}" --clobber
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"; PRE=""
+          else
+            TAG="latest"; PRE="--prerelease"
+          fi
+          # 确保目标 Release 存在（多 job 并行，失败即忽略）
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+                 --title "$TAG" --notes "自动构建：双击安装包即用，无需安装 Python。" $PRE \
+            || true
+          # 上传资产，带重试以规避并发竞态
+          for i in 1 2 3 4 5; do
+            gh release upload "$TAG" "${{ matrix.artifact }}.zip" \
+              --repo "$GITHUB_REPOSITORY" --clobber && break
+            echo "上传重试 $i…"; sleep 6
+          done

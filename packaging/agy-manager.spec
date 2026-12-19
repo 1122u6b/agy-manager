@@ -31,11 +31,14 @@ _icns = SPEC_DIR / f"{APP_NAME}.icns"
 win_icon = str(_ico) if _ico.exists() else None
 mac_icon = str(_icns) if _icns.exists() else None
 
+font_datas = [(str(p), "assets/fonts")
+              for p in (ROOT / "assets" / "fonts").glob("*.ttf")]
+
 a = Analysis(
     [str(ROOT / "gui.py")],
     pathex=[str(ROOT)],
     binaries=[],
-    datas=[],
+    datas=font_datas,
     hiddenimports=["manager"],
     hookspath=[],
     runtime_hooks=[],

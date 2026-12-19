@@ -1,0 +1,8 @@
+# Desktop GUI front-end (gui.py). The core CLI (manager.py) still needs nothing.
+PySide6>=6.6
+
+# Optional: lets the GUI's accounts actions reuse the same code paths cleanly.
+# (Not required by the GUI itself; the interactive terminal menu uses these.)
+# rich>=13
+# questionary>=2
+# prompt-toolkit>=3.0.34,<4

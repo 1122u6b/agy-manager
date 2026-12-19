@@ -1,0 +1,98 @@
+name: Build desktop app
+
+# Produces the Windows .exe and macOS .app bundles with PyInstaller.
+# - Push a tag like v1.0.0  -> builds + attaches the zips to a GitHub Release.
+# - Run manually (Actions tab -> Run workflow) -> builds + uploads artifacts.
+# - PRs touching the app     -> build only, as a smoke test.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "gui.py"
+      - "manager.py"
+      - "packaging/**"
+      - "requirements-gui.txt"
+      - ".github/workflows/build-desktop.yml"
+
+permissions:
+  contents: write # needed to create the Release on tag pushes
+
+concurrency:
+  group: build-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (${{ matrix.artifact }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: agy-manager-windows-x64
+          - os: macos-14 # Apple Silicon (arm64)
+            artifact: agy-manager-macos-arm64
+          - os: macos-13 # Intel (x64)
+            artifact: agy-manager-macos-x64
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-gui.txt pyinstaller
+
+      - name: Build with PyInstaller
+        run: pyinstaller packaging/agy-manager.spec --noconfirm
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/agy-manager.exe -DestinationPath ${{ matrix.artifact }}.zip -Force
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          # Ad-hoc sign so the bundle is internally consistent. Users will still
+          # need to clear quarantine (right-click > Open) unless you notarize.
+          codesign --force --deep --sign - "dist/agy-manager.app" || true
+          ditto -c -k --keepParent "dist/agy-manager.app" "${{ matrix.artifact }}.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}.zip
+          if-no-files-found: error
+
+  release:
+    name: Attach to Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create / update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" artifacts/*.zip \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes \
+          || gh release upload "${GITHUB_REF_NAME}" artifacts/*.zip \
+            --repo "${GITHUB_REPOSITORY}" --clobber

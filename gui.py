@@ -376,8 +376,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self.table.setHorizontalHeaderLabels(["应用", "状态", "路径"])
         self.table.verticalHeader().setVisible(False)
         self.table.setShowGrid(False)
-        self.table.setMinimumHeight(275)
         self.table.verticalHeader().setDefaultSectionSize(54)
+        self.table.horizontalHeader().setFixedHeight(44)
+        self.table.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
+        self.table.setFixedHeight(len(manager.TARGETS) * 54 + 48)
+        self.table.setSizePolicy(QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Fixed)
         self.table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QtWidgets.QAbstractItemView.ExtendedSelection)
         self.table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
@@ -401,7 +404,7 @@ class MainWindow(QtWidgets.QMainWindow):
         pal.setColor(QtGui.QPalette.Highlight, QtGui.QColor(255, 106, 0, 36))
         pal.setColor(QtGui.QPalette.HighlightedText, QtGui.QColor("#1b1d22"))
         self.table.setPalette(pal)
-        lay.addWidget(self.table, 1)
+        lay.addWidget(self.table)
 
         btns = QtWidgets.QHBoxLayout()
         btns.setSpacing(10)
@@ -461,6 +464,7 @@ class MainWindow(QtWidgets.QMainWindow):
             form.addRow(manager.SPEC[target]["name"], roww)
             self._path_edits[target] = edit
         lay.addWidget(adv)
+        lay.addStretch(1)
 
         self._patch_buttons = [
             self.btn_rescan, self.btn_patch_sel, self.btn_restore_sel,

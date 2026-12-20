@@ -418,11 +418,11 @@ class MainWindow(QtWidgets.QMainWindow):
         lay.addWidget(self.chk_autofix)
 
         if IS_MACOS:
-            self.chk_disable_lv = QtWidgets.QCheckBox(
-                "macOS：关闭库校验（部分 Electron IDE 版本需要）")
-            lay.addWidget(self.chk_disable_lv)
-        else:
-            self.chk_disable_lv = None
+            lv_tip = QtWidgets.QLabel(
+                "macOS：已自动处理库校验（Electron 应用必需），无需手动设置")
+            lv_tip.setStyleSheet("color:#8a9099;")
+            lay.addWidget(lv_tip)
+        self.chk_disable_lv = None
 
         adv = QtWidgets.QGroupBox("自定义路径（可选，覆盖自动检测）")
         adv.setCheckable(True)
@@ -756,8 +756,10 @@ class MainWindow(QtWidgets.QMainWindow):
     def _patch_job(self, targets: list[str], overrides: dict, disable_lv: bool) -> int:
         _kill_antigravity()
         time.sleep(0.8)
+        # macOS 上 Antigravity 属于 Electron 应用，打补丁后重新签名会触发库校验，
+        # 必须一并关闭库校验，否则打补丁失败；这里自动处理，用户无需勾选。
         return manager.run("patch", targets, overrides,
-                           macos_disable_library_validation=disable_lv)
+                           macos_disable_library_validation=disable_lv or IS_MACOS)
 
     def _do_patch(self, targets: list[str]) -> None:
         if not targets:
@@ -771,7 +773,8 @@ class MainWindow(QtWidgets.QMainWindow):
                 f"将先关闭反重力（Antigravity）程序，再给以下目标打补丁：\n\n{names}\n\n继续吗？"
         ) != QtWidgets.QMessageBox.Yes:
             return
-        self._append_log(f"\n=== 打补丁：{names} ===\n")
+        self.log.clear()
+        self._append_log(f"=== 打补丁：{names} ===\n")
         self._run_async(lambda: self._patch_job(targets, overrides, disable_lv),
                         after=self.rescan)
 

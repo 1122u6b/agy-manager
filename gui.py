@@ -368,9 +368,21 @@ class MainWindow(QtWidgets.QMainWindow):
     # ---- 补丁页 -----------------------------------------------------------
     def _build_patches_tab(self) -> QtWidgets.QWidget:
         tab = QtWidgets.QWidget()
-        lay = QtWidgets.QVBoxLayout(tab)
+        tab_lay = QtWidgets.QVBoxLayout(tab)
+        tab_lay.setContentsMargins(0, 0, 0, 0)
+        scroll = QtWidgets.QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QtWidgets.QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
+        scroll.setStyleSheet("QScrollArea{background:transparent;border:none;}")
+        scroll.viewport().setStyleSheet("background:transparent;")
+        tab_lay.addWidget(scroll)
+        content = QtWidgets.QWidget()
+        content.setStyleSheet("background:transparent;")
+        lay = QtWidgets.QVBoxLayout(content)
         lay.setContentsMargins(18, 18, 18, 18)
         lay.setSpacing(14)
+        scroll.setWidget(content)
 
         self.table = QtWidgets.QTableWidget(len(manager.TARGETS), 3)
         self.table.setHorizontalHeaderLabels(["应用", "状态", "路径"])

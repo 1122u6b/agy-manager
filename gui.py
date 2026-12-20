@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import contextlib
 import glob
+import hashlib
+import hmac
 import io
 import os
 import subprocess
@@ -32,6 +34,14 @@ import manager
 
 APP_NAME = "agy-manager"
 APP_SUBTITLE = "Antigravity 环境管理器"
+
+# ---- 启动口令（防止软件被随手转发到外部使用）--------------------------------
+# 口令仅以不可逆的 PBKDF2-SHA256 哈希形式保存在这里，源码里看不到明文口令。
+# 请勿手改下面三行：在项目目录运行  python3 set_password.py  自动写入。
+# 三者任一为空 ⇒ 不启用口令锁（直接进入软件）。
+_UNLOCK_SALT = ""   # 盐值（十六进制）
+_UNLOCK_HASH = ""   # 口令哈希（十六进制）
+_UNLOCK_ITERS = 200000
 
 IS_WINDOWS = os.name == "nt"
 IS_MACOS = sys.platform == "darwin"
@@ -904,6 +914,42 @@ def _load_fonts() -> None:
         QtGui.QFontDatabase.addApplicationFont(path)
 
 
+def _unlock_enabled() -> bool:
+    return bool(_UNLOCK_SALT) and bool(_UNLOCK_HASH)
+
+
+def _verify_password(pw: str) -> bool:
+    """校验口令是否与保存的哈希一致（PBKDF2-SHA256，常量时间比较）。"""
+    if not _unlock_enabled():
+        return True
+    try:
+        salt = bytes.fromhex(_UNLOCK_SALT)
+        dk = hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), salt, _UNLOCK_ITERS)
+        return hmac.compare_digest(dk.hex(), _UNLOCK_HASH)
+    except Exception:
+        return False
+
+
+def _require_unlock() -> bool:
+    """未设口令则直接放行；否则弹窗要求输入，最多 5 次，取消或超次则拒绝。"""
+    if not _unlock_enabled():
+        return True
+    for remaining in range(5, 0, -1):
+        pw, ok = QtWidgets.QInputDialog.getText(
+            None, f"解锁 {APP_NAME}", "请输入启动口令：",
+            QtWidgets.QLineEdit.Password)
+        if not ok:
+            return False  # 用户点了取消
+        if _verify_password(pw):
+            return True
+        if remaining - 1 > 0:
+            QtWidgets.QMessageBox.warning(
+                None, "口令错误", f"口令不正确，还可以再试 {remaining - 1} 次。")
+    QtWidgets.QMessageBox.critical(
+        None, "已锁定", "口令错误次数过多，软件将退出。")
+    return False
+
+
 def main() -> int:
     QtCore.QCoreApplication.setOrganizationName("agy-manager")
     QtCore.QCoreApplication.setApplicationName(APP_NAME)
@@ -912,6 +958,8 @@ def main() -> int:
     _load_fonts()
     app.setFont(QtGui.QFont("MiSans", 11))
     app.setStyleSheet(APP_QSS)
+    if not _require_unlock():
+        return 0
     win = MainWindow()
     win.show()
     return app.exec()

@@ -19,7 +19,8 @@ An optional icon is picked up automatically if present:
 import sys
 from pathlib import Path
 
-APP_NAME = "agy-manager"
+APP_NAME = "agy-manager"            # internal binary/bundle folder name
+APP_DISPLAY = "反重力管理器"          # user-facing name (Finder, menu bar, Dock)
 BUNDLE_ID = "dev.qnix.agymanager"
 
 # SPECPATH is injected by PyInstaller: the directory holding this spec file.
@@ -87,8 +88,8 @@ else:
             icon=mac_icon,
             bundle_identifier=BUNDLE_ID,
             info_plist={
-                "CFBundleName": APP_NAME,
-                "CFBundleDisplayName": APP_NAME,
+                "CFBundleName": APP_DISPLAY,
+                "CFBundleDisplayName": APP_DISPLAY,
                 "NSHighResolutionCapable": True,
                 # The patcher shells out to codesign; no special entitlements needed here.
                 "LSMinimumSystemVersion": "11.0",

@@ -1194,7 +1194,7 @@ class _GoPclntab:
 
 
 GoScanFunc = Callable[
-    [bytes | mmap.mmap, _GoPclntab, RangeList],
+    ["bytes | mmap.mmap", _GoPclntab, RangeList],
     tuple[str, int, bytes],
 ]
 

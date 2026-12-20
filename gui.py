@@ -32,8 +32,9 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 import manager
 
-APP_NAME = "agy-manager"
-APP_SUBTITLE = "Antigravity 环境管理器"
+APP_NAME = "agy-manager"            # 内部代号(二进制/包名),不对用户展示
+APP_DISPLAY = "反重力管理器"          # 给用户看的名字(标题栏/界面)
+APP_SUBTITLE = "Antigravity 一键打补丁 · 账号管理"
 
 # ---- 启动口令（防止软件被随手转发到外部使用）--------------------------------
 # 口令仅以不可逆的 PBKDF2-SHA256 哈希形式保存在这里，源码里看不到明文口令。
@@ -313,7 +314,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.scan_ready.connect(self._apply_scan_ui)
-        self.setWindowTitle(f"{APP_NAME} \u00b7 {APP_SUBTITLE}")
+        self.setWindowTitle(APP_DISPLAY)
         self.resize(1060, 900)
         self.setMinimumSize(900, 720)
         self._worker: Worker | None = None
@@ -352,7 +353,7 @@ class MainWindow(QtWidgets.QMainWindow):
         lay = QtWidgets.QHBoxLayout(box)
         lay.setContentsMargins(6, 2, 6, 0)
         lay.setSpacing(12)
-        title = QtWidgets.QLabel(APP_NAME)
+        title = QtWidgets.QLabel(APP_DISPLAY)
         title.setObjectName("title")
         lay.addWidget(title)
         sub = QtWidgets.QLabel(APP_SUBTITLE)
@@ -360,9 +361,6 @@ class MainWindow(QtWidgets.QMainWindow):
         sub.setAlignment(QtCore.Qt.AlignBottom)
         lay.addWidget(sub)
         lay.addStretch(1)
-        chip = QtWidgets.QLabel(self._platform_label())
-        chip.setObjectName("platformChip")
-        lay.addWidget(chip)
         return box
 
     # ---- 补丁页 -----------------------------------------------------------
@@ -952,7 +950,7 @@ def _require_unlock() -> bool:
         return True
     for remaining in range(5, 0, -1):
         pw, ok = QtWidgets.QInputDialog.getText(
-            None, f"解锁 {APP_NAME}", "请输入启动口令：",
+            None, f"解锁 {APP_DISPLAY}", "请输入启动口令：",
             QtWidgets.QLineEdit.Password)
         if not ok:
             return False  # 用户点了取消

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""agy-manager 桌面图形界面（小米 HyperOS 毛玻璃风格）。
+"""反重力管理器 桌面图形界面。
 
 在 ``manager.py`` 之上套一层 PySide6 (Qt) 窗口，复用命令行/TUI 完全相同的
 入口（``scan`` / ``run`` / ``run_accounts``），因此行为与命令行一致，只是把
@@ -117,154 +117,287 @@ def _kill_antigravity() -> None:
     print("  已关闭：" + ("、".join(killed) if killed else "没有正在运行的反重力进程"))
 
 
+
 # =============================================================================
-# 样式表（小米 HyperOS · 毛玻璃）
+# 样式表（简洁专业风：左侧导航 + 白色卡片 + 橙色主按钮）
 # =============================================================================
-MI_ORANGE = "#ff6a00"
+ACCENT = "#ff6a00"
+ACCENT_HOVER = "#ff7f24"
+ACCENT_PRESS = "#e65f00"
+MI_ORANGE = ACCENT  # 兼容旧名
 
 APP_QSS = """
 * {
-    font-family: "MiSans", "MiSans VF", "PingFang SC", "HarmonyOS Sans SC",
-        "Microsoft YaHei UI", "Noto Sans CJK SC", "Segoe UI", sans-serif;
-    font-size: 16px; color: #1b1d22;
+    font-family: "MiSans", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI",
+        "Noto Sans CJK SC", "Segoe UI", sans-serif;
+    font-size: 16px; color: #1f2329;
 }
+QMainWindow, QWidget#root, QWidget#main, QWidget#pageContent, QWidget#pageViewport { background: #f5f6f8; }
+QDialog { background: #ffffff; }
 
-QLabel#title { font-family: "MiSans Semibold", "MiSans"; font-size: 26px;
-    font-weight: 600; color: #15171c; }
-QLabel#subtitle { font-size: 16px; color: #9096a0; }
-QLabel#platformChip {
-    padding: 6px 16px; border-radius: 15px;
-    background: rgba(255,255,255,0.7); color: #5a6070; font-weight: 600;
-    border: 1px solid rgba(255,255,255,0.8);
+/* 左侧导航 */
+QWidget#sidebar { background: #ffffff; border-right: 1px solid #e8e9ed; }
+QLabel#brand { font-size: 18px; font-weight: 700; color: #1f2329; }
+QLabel#brandSub { font-size: 16px; color: #9aa0ab; }
+QPushButton#nav {
+    text-align: left; padding: 11px 16px; border: none; border-radius: 10px;
+    background: transparent; color: #4e5562; font-weight: 500;
 }
-QLabel#sectionNote { color: #727784; font-size: 16px; }
+QPushButton#nav:hover { background: #f4f5f7; color: #1f2329; }
+QPushButton#nav:checked { background: #fff2e8; color: %(accent)s; font-weight: 700; }
+QLabel#sideFoot { color: #a6abb5; font-size: 16px; }
 
-/* 顶部胶囊标签 */
-QTabWidget::pane {
-    background: rgba(255,255,255,0.68);
-    border: 1px solid rgba(255,255,255,0.75);
-    border-radius: 22px; top: 6px;
-}
-QTabBar::tab {
-    background: rgba(255,255,255,0.55); color: #6b7280;
-    padding: 9px 26px; margin-right: 8px; border-radius: 16px;
-    font-weight: 600; border: 1px solid rgba(255,255,255,0.6);
-}
-QTabBar::tab:selected { background: %(orange)s; color: #ffffff; border-color: %(orange)s; }
-QTabBar::tab:hover:!selected { background: rgba(255,255,255,0.85); color: #3a3f4a; }
+/* 页面标题 */
+QLabel#pageTitle { font-size: 26px; font-weight: 700; color: #1f2329; }
+QLabel#pageSub { color: #8a919f; }
+QLabel#sectionTitle { font-size: 17px; font-weight: 700; color: #1f2329; }
+QLabel#muted { color: #8a919f; }
 
-QFrame#glass, QFrame#card {
-    background: rgba(255,255,255,0.72);
-    border: 1px solid rgba(255,255,255,0.8); border-radius: 20px;
-}
+/* 卡片 */
+QFrame#card { background: #ffffff; border: 1px solid #e8e9ed; border-radius: 14px; }
+QFrame#divider { background: #f0f1f4; border: none; max-height: 1px; min-height: 1px; }
+QLabel#heroTitle { font-size: 21px; font-weight: 700; color: #1f2329; }
+QLabel#appName { font-weight: 600; color: #1f2329; }
+QLabel#appPath { color: #9aa0ab; }
 
-QTableWidget {
-    background: rgba(255,255,255,0.55); border: 1px solid rgba(255,255,255,0.7);
-    border-radius: 16px; gridline-color: transparent; outline: none;
-}
-QTableWidget::item { padding: 10px 10px; border-bottom: 1px solid rgba(0,0,0,0.05); }
-QTableWidget::item:selected { background: rgba(255,106,0,0.10); color: #1b1d22; }
-QHeaderView::section {
-    background: transparent; color: #8a9099; font-weight: 600;
-    padding: 10px; border: none; border-bottom: 1px solid rgba(0,0,0,0.07);
-}
-QTableCornerButton::section { background: transparent; border: none; }
-
-QListWidget {
-    background: rgba(255,255,255,0.55); border: 1px solid rgba(255,255,255,0.7);
-    border-radius: 16px; outline: none; padding: 6px;
-}
-QListWidget::item { padding: 11px 12px; border-radius: 12px; }
-QListWidget::item:selected { background: rgba(255,106,0,0.14); color: #c2470a; }
-QListWidget::item:hover:!selected { background: rgba(255,255,255,0.7); }
-
+/* 按钮 */
 QPushButton {
-    background: rgba(255,255,255,0.85); border: 1px solid rgba(0,0,0,0.08);
-    border-radius: 14px; padding: 11px 20px; color: #2b2f38; font-weight: 600;
+    background: #ffffff; border: 1px solid #dcdfe5; border-radius: 9px;
+    padding: 8px 18px; color: #1f2329; font-weight: 500;
 }
-QPushButton:hover { background: #ffffff; border-color: rgba(0,0,0,0.14); }
-QPushButton:pressed { background: #f0f1f4; }
-QPushButton:disabled { color: #b6bbc2; background: rgba(255,255,255,0.5); }
-
-QPushButton#primary {
-    background: %(orange)s; border: 1px solid %(orange)s; color: #ffffff;
-    padding: 11px 22px;
+QPushButton:hover { background: #f7f8fa; border-color: #c6cad2; }
+QPushButton:pressed { background: #eef0f3; }
+QPushButton:disabled { color: #b9bdc5; background: #f7f8fa; border-color: #eceef1; }
+QPushButton#primary, QPushButton#hero {
+    background: %(accent)s; border: 1px solid %(accent)s; color: #ffffff; font-weight: 700;
 }
-QPushButton#primary:hover { background: #ff7d1f; border-color: #ff7d1f; }
-QPushButton#primary:pressed { background: #e85f00; }
-QPushButton#danger { color: #e5484d; border-color: rgba(229,72,77,0.35); }
-QPushButton#danger:hover { background: rgba(229,72,77,0.1); }
+QPushButton#hero { padding: 13px 34px; font-size: 17px; border-radius: 11px; }
+QPushButton#primary:hover, QPushButton#hero:hover { background: %(hover)s; border-color: %(hover)s; }
+QPushButton#primary:pressed, QPushButton#hero:pressed { background: %(press)s; }
+QPushButton#primary:disabled, QPushButton#hero:disabled {
+    background: #ffc9a3; border-color: #ffc9a3; color: #ffffff;
+}
+QPushButton#ghost {
+    background: transparent; border: none; color: #5b6270; padding: 6px 10px;
+}
+QPushButton#ghost:hover { color: %(accent)s; background: transparent; }
+QPushButton#ghost:disabled { color: #c3c7ce; }
+QPushButton#danger { color: #d93026; border-color: #f2c7c3; }
+QPushButton#danger:hover { background: #fdf1f0; }
 
+/* 输入 */
 QLineEdit, QComboBox {
-    background: rgba(255,255,255,0.9); border: 1px solid rgba(0,0,0,0.1);
-    border-radius: 12px; padding: 10px 12px; selection-background-color: %(orange)s;
+    background: #ffffff; border: 1px solid #dcdfe5; border-radius: 9px;
+    padding: 9px 12px; selection-background-color: %(accent)s;
 }
-QLineEdit:focus, QComboBox:focus { border: 1px solid %(orange)s; }
-QComboBox::drop-down { border: none; width: 26px; }
+QLineEdit:focus, QComboBox:focus { border: 1px solid %(accent)s; }
+QComboBox::drop-down { border: none; width: 28px; }
 QComboBox QAbstractItemView {
-    border: 1px solid rgba(0,0,0,0.1); border-radius: 14px; background: #ffffff;
-    selection-background-color: rgba(255,106,0,0.12); selection-color: #c2470a;
-    outline: none; padding: 4px;
+    border: 1px solid #e3e5ea; background: #ffffff; outline: none; padding: 4px;
+    selection-background-color: #fff2e8; selection-color: %(accent)s;
 }
 
-QCheckBox { spacing: 10px; color: #3a3f4a; }
+QCheckBox { spacing: 10px; color: #1f2329; }
 QCheckBox::indicator {
-    width: 20px; height: 20px; border: 1px solid #c3c9d1; border-radius: 6px;
+    width: 18px; height: 18px; border: 1.5px solid #c4c8d0; border-radius: 5px;
     background: #ffffff;
 }
-QCheckBox::indicator:checked { background: %(orange)s; border-color: %(orange)s; }
+QCheckBox::indicator:hover { border-color: %(accent)s; }
+QCheckBox::indicator:checked { background: %(accent)s; border-color: %(accent)s; }
 
+QListWidget {
+    background: transparent; border: none; outline: none;
+}
+QListWidget::item {
+    padding: 13px 14px; border-bottom: 1px solid #f0f1f4; color: #1f2329;
+}
+QListWidget::item:selected { background: #fff2e8; color: %(accent)s; border-radius: 8px; }
+QListWidget::item:hover:!selected { background: #f7f8fa; }
+
+/* 日志 */
 QPlainTextEdit#log {
-    background: rgba(22,24,32,0.9); color: #d7dbe6;
-    border: 1px solid rgba(255,255,255,0.12); border-radius: 18px; padding: 14px;
+    background: #fafbfc; color: #4e5562; border: none;
+    border-bottom-left-radius: 14px; border-bottom-right-radius: 14px;
+    padding: 10px 16px;
     font-family: "JetBrains Mono", "Cascadia Code", "Consolas", "Menlo",
         "Noto Sans Mono CJK SC", monospace; font-size: 15px;
-    selection-background-color: #3b4254;
+    selection-background-color: #ffd9bf; selection-color: #1f2329;
 }
 
-QGroupBox {
-    background: transparent; border: none; margin-top: 8px;
-    font-weight: 600; color: #6b7280;
-}
-QGroupBox::title { subcontrol-origin: margin; left: 4px; padding: 0 4px; }
-
-QStatusBar { color: #8a9099; background: transparent; }
 QScrollArea { background: transparent; border: none; }
-QScrollBar:vertical { background: transparent; width: 12px; margin: 3px; }
-QScrollBar::handle:vertical { background: rgba(0,0,0,0.18); border-radius: 6px; min-height: 30px; }
-QScrollBar::handle:vertical:hover { background: rgba(0,0,0,0.28); }
-QScrollBar::add-line, QScrollBar::sub-line { height: 0; }
-QScrollBar:horizontal { background: transparent; height: 12px; margin: 3px; }
-QScrollBar::handle:horizontal { background: rgba(0,0,0,0.18); border-radius: 6px; min-width: 30px; }
-""" % {"orange": MI_ORANGE}
+QScrollBar:vertical { background: transparent; width: 10px; margin: 2px; }
+QScrollBar::handle:vertical { background: #d6d9df; border-radius: 4px; min-height: 30px; }
+QScrollBar::handle:vertical:hover { background: #bfc3ca; }
+QScrollBar::add-line, QScrollBar::sub-line { height: 0; width: 0; }
+QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
+QScrollBar:horizontal { height: 0; }
+QToolTip { background: #1f2329; color: #ffffff; border: none; padding: 6px 10px; }
+""" % {"accent": ACCENT, "hover": ACCENT_HOVER, "press": ACCENT_PRESS}
+
+# 状态徽章配色：(文字色, 背景色)
+_BADGE = {
+    "patched": ("#1a7f37", "#e7f5ec"),
+    "unpatched": ("#c25100", "#fff1e6"),
+    "unknown": ("#5b6270", "#f0f1f4"),
+    "not found": ("#8a919f", "#f2f3f5"),
+    "error": ("#c62828", "#fdecec"),
+    manager.HOMEBREW_WRAPPER_STATUS: ("#c25100", "#fff1e6"),
+    manager.SHELL_WRAPPER_STATUS: ("#c25100", "#fff1e6"),
+}
 
 
-# =============================================================================
-# 毛玻璃弥散光背景
-# =============================================================================
-class GlassBackground(QtWidgets.QWidget):
-    def paintEvent(self, _event: QtGui.QPaintEvent) -> None:
+def _brand_pixmap(size: int) -> QtGui.QPixmap:
+    """程序内绘制的品牌图标：橙色渐变圆角方块 + 白色闪电（与 App 图标一致）。"""
+    dpr = 2.0
+    pm = QtGui.QPixmap(int(size * dpr), int(size * dpr))
+    pm.setDevicePixelRatio(dpr)
+    pm.fill(QtCore.Qt.transparent)
+    p = QtGui.QPainter(pm)
+    p.setRenderHint(QtGui.QPainter.Antialiasing)
+    g = QtGui.QLinearGradient(0, 0, size, size)
+    g.setColorAt(0.0, QtGui.QColor("#ff9a3d"))
+    g.setColorAt(1.0, QtGui.QColor("#ff5a00"))
+    p.setBrush(g)
+    p.setPen(QtCore.Qt.NoPen)
+    p.drawRoundedRect(QtCore.QRectF(0, 0, size, size), size * 0.24, size * 0.24)
+    s = size / 100.0
+    bolt = QtGui.QPolygonF([QtCore.QPointF(x * s, y * s) for x, y in (
+        (57, 14), (27, 56), (47, 56), (41, 86), (73, 41), (53, 41), (61, 14))])
+    p.setBrush(QtGui.QColor("#ffffff"))
+    p.drawPolygon(bolt)
+    p.end()
+    return pm
+
+
+def _middle_elide(text: str, limit: int = 56) -> str:
+    if len(text) <= limit:
+        return text
+    keep = (limit - 1) // 2
+    return text[:keep] + "\u2026" + text[-keep:]
+
+
+def _card() -> QtWidgets.QFrame:
+    f = QtWidgets.QFrame()
+    f.setObjectName("card")
+    return f
+
+
+def _divider() -> QtWidgets.QFrame:
+    d = QtWidgets.QFrame()
+    d.setObjectName("divider")
+    d.setFixedHeight(1)
+    return d
+
+
+def _label(text: str, obj: str | None = None, wrap: bool = False) -> QtWidgets.QLabel:
+    lbl = QtWidgets.QLabel(text)
+    if obj:
+        lbl.setObjectName(obj)
+    if wrap:
+        lbl.setWordWrap(True)
+    return lbl
+
+
+def _btn(text: str, obj: str | None = None, slot: Callable | None = None) -> QtWidgets.QPushButton:
+    b = QtWidgets.QPushButton(text)
+    if obj:
+        b.setObjectName(obj)
+    b.setCursor(QtCore.Qt.PointingHandCursor)
+    if slot:
+        b.clicked.connect(slot)
+    return b
+
+
+class StateIcon(QtWidgets.QWidget):
+    """补丁页顶部的大状态图标（圆形 + 符号）。"""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setFixedSize(60, 60)
+        self._fg, self._bg, self._sym = "#8a919f", "#f2f3f5", "\u2026"
+
+    def set_state(self, fg: str, bg: str, sym: str) -> None:
+        self._fg, self._bg, self._sym = fg, bg, sym
+        self.update()
+
+    def paintEvent(self, _e: QtGui.QPaintEvent) -> None:
         p = QtGui.QPainter(self)
         p.setRenderHint(QtGui.QPainter.Antialiasing)
-        r = self.rect()
-        base = QtGui.QLinearGradient(0, 0, 0, r.height())
-        base.setColorAt(0.0, QtGui.QColor("#eef1f7"))
-        base.setColorAt(1.0, QtGui.QColor("#e6eaf2"))
-        p.fillRect(r, base)
-        w, h = r.width(), r.height()
-        blobs = [
-            (w * 0.12, h * 0.05, max(w, h) * 0.55, QtGui.QColor(255, 150, 70, 70)),
-            (w * 0.95, h * 0.18, max(w, h) * 0.6, QtGui.QColor(120, 155, 255, 60)),
-            (w * 0.80, h * 1.0, max(w, h) * 0.65, QtGui.QColor(180, 130, 255, 55)),
-            (w * 0.30, h * 0.95, max(w, h) * 0.5, QtGui.QColor(90, 210, 200, 45)),
-        ]
-        for cx, cy, rad, col in blobs:
-            rg = QtGui.QRadialGradient(cx, cy, rad)
-            rg.setColorAt(0.0, col)
-            edge = QtGui.QColor(col)
-            edge.setAlpha(0)
-            rg.setColorAt(1.0, edge)
-            p.fillRect(r, rg)
+        p.setPen(QtCore.Qt.NoPen)
+        p.setBrush(QtGui.QColor(self._bg))
+        p.drawEllipse(self.rect())
+        f = QtGui.QFont(self.font())
+        f.setPixelSize(28)
+        f.setBold(True)
+        p.setFont(f)
+        p.setPen(QtGui.QColor(self._fg))
+        p.drawText(self.rect(), QtCore.Qt.AlignCenter, self._sym)
+
+
+class Badge(QtWidgets.QLabel):
+    def set_status(self, status: str | None) -> None:
+        if status is None:
+            fg, bg, text = "#8a919f", "#f2f3f5", "检测中"
+        else:
+            fg, bg = _BADGE.get(status, ("#5b6270", "#f0f1f4"))
+            text = _zh(status)
+        self.setText(text)
+        self.setStyleSheet(
+            f"color:{fg};background:{bg};border-radius:13px;padding:3px 14px;"
+            "font-weight:600;")
+
+
+class UnlockDialog(QtWidgets.QDialog):
+    """启动口令输入框。"""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle(f"解锁 {APP_DISPLAY}")
+        self.setFixedWidth(420)
+        self.remaining = 5
+        lay = QtWidgets.QVBoxLayout(self)
+        lay.setContentsMargins(40, 36, 40, 32)
+        lay.setSpacing(0)
+        icon = QtWidgets.QLabel()
+        icon.setPixmap(_brand_pixmap(64))
+        icon.setAlignment(QtCore.Qt.AlignCenter)
+        lay.addWidget(icon)
+        lay.addSpacing(18)
+        t = _label(APP_DISPLAY, "heroTitle")
+        t.setAlignment(QtCore.Qt.AlignCenter)
+        lay.addWidget(t)
+        lay.addSpacing(6)
+        s = _label("内部工具，请输入启动口令", "muted")
+        s.setAlignment(QtCore.Qt.AlignCenter)
+        lay.addWidget(s)
+        lay.addSpacing(26)
+        self.edit = QtWidgets.QLineEdit()
+        self.edit.setEchoMode(QtWidgets.QLineEdit.Password)
+        self.edit.setPlaceholderText("启动口令")
+        self.edit.setMinimumHeight(46)
+        self.edit.returnPressed.connect(self._try)
+        lay.addWidget(self.edit)
+        lay.addSpacing(8)
+        self.err = _label("", None)
+        self.err.setStyleSheet("color:#d93026;")
+        self.err.setMinimumHeight(24)
+        lay.addWidget(self.err)
+        lay.addSpacing(8)
+        ok = _btn("解锁", "hero", self._try)
+        ok.setMinimumHeight(48)
+        lay.addWidget(ok)
+
+    def _try(self) -> None:
+        if _verify_password(self.edit.text()):
+            self.accept()
+            return
+        self.remaining -= 1
+        self.edit.clear()
+        if self.remaining <= 0:
+            QtWidgets.QMessageBox.critical(self, "已锁定", "口令错误次数过多，软件将退出。")
+            self.reject()
+            return
+        self.err.setText(f"口令不正确，还可以再试 {self.remaining} 次")
 
 
 # =============================================================================
@@ -315,31 +448,43 @@ class MainWindow(QtWidgets.QMainWindow):
         super().__init__()
         self.scan_ready.connect(self._apply_scan_ui)
         self.setWindowTitle(APP_DISPLAY)
-        self.resize(1060, 900)
-        self.setMinimumSize(900, 720)
+        self.setWindowIcon(QtGui.QIcon(_brand_pixmap(128)))
+        self.resize(1120, 860)
+        self.setMinimumSize(980, 680)
         self._worker: Worker | None = None
         self._path_edits: dict[str, QtWidgets.QLineEdit] = {}
         self._autofixing = False
         self._autofix_attempted = False
+        self._last_status: dict = {}
+        self._last_paths: dict = {}
+        self._rows: dict[str, tuple] = {}
+        self._acct_buttons: list[QtWidgets.QPushButton] = []
+        self._patch_buttons: list[QtWidgets.QPushButton] = []
 
-        central = GlassBackground()
-        central.setObjectName("central")
-        self.setCentralWidget(central)
-        root = QtWidgets.QVBoxLayout(central)
-        root.setContentsMargins(24, 20, 24, 16)
-        root.setSpacing(14)
+        root = QtWidgets.QWidget()
+        root.setObjectName("root")
+        self.setCentralWidget(root)
+        h = QtWidgets.QHBoxLayout(root)
+        h.setContentsMargins(0, 0, 0, 0)
+        h.setSpacing(0)
+        h.addWidget(self._build_sidebar())
 
-        root.addWidget(self._build_header())
+        main = QtWidgets.QWidget()
+        main.setObjectName("main")
+        mv = QtWidgets.QVBoxLayout(main)
+        mv.setContentsMargins(36, 30, 36, 26)
+        mv.setSpacing(18)
+        self.stack = QtWidgets.QStackedWidget()
+        self.stack.addWidget(self._build_patches_tab())
+        self.stack.addWidget(self._build_accounts_tab())
+        self.stack.addWidget(self._build_help_tab())
+        mv.addWidget(self.stack, 1)
+        self.log_card = self._build_log()
+        mv.addWidget(self.log_card)
+        h.addWidget(main, 1)
 
-        self.tabs = QtWidgets.QTabWidget()
-        self.tabs.addTab(self._build_patches_tab(), "  补丁  ")
-        self.tabs.addTab(self._build_accounts_tab(), "  账号  ")
-        self.tabs.addTab(self._build_help_tab(), "  使用帮助  ")
-        root.addWidget(self.tabs, 3)
-
-        root.addWidget(self._build_log(), 2)
-
-        self.statusBar().showMessage(f"当前系统：{self._platform_label()}")
+        self.statusBar().hide()
+        self._go(0)
         QtCore.QTimer.singleShot(150, self.rescan)
         if IS_WINDOWS:
             QtCore.QTimer.singleShot(300, self.refresh_accounts)
@@ -347,124 +492,159 @@ class MainWindow(QtWidgets.QMainWindow):
     def _platform_label(self) -> str:
         return "Windows" if IS_WINDOWS else ("macOS" if IS_MACOS else "Linux")
 
-    # ---- 头部 -------------------------------------------------------------
-    def _build_header(self) -> QtWidgets.QWidget:
-        box = QtWidgets.QWidget()
-        lay = QtWidgets.QHBoxLayout(box)
-        lay.setContentsMargins(6, 2, 6, 0)
-        lay.setSpacing(12)
-        title = QtWidgets.QLabel(APP_DISPLAY)
-        title.setObjectName("title")
-        lay.addWidget(title)
-        sub = QtWidgets.QLabel(APP_SUBTITLE)
-        sub.setObjectName("subtitle")
-        sub.setAlignment(QtCore.Qt.AlignBottom)
-        lay.addWidget(sub)
-        lay.addStretch(1)
-        return box
+    # ---- 左侧导航 ---------------------------------------------------------
+    def _build_sidebar(self) -> QtWidgets.QWidget:
+        side = QtWidgets.QWidget()
+        side.setObjectName("sidebar")
+        side.setAttribute(QtCore.Qt.WA_StyledBackground, True)
+        side.setFixedWidth(232)
+        v = QtWidgets.QVBoxLayout(side)
+        v.setContentsMargins(18, 28, 18, 22)
+        v.setSpacing(6)
 
-    # ---- 补丁页 -----------------------------------------------------------
-    def _build_patches_tab(self) -> QtWidgets.QWidget:
-        tab = QtWidgets.QWidget()
-        tab_lay = QtWidgets.QVBoxLayout(tab)
-        tab_lay.setContentsMargins(0, 0, 0, 0)
+        brand = QtWidgets.QHBoxLayout()
+        brand.setSpacing(12)
+        icon = QtWidgets.QLabel()
+        icon.setPixmap(_brand_pixmap(40))
+        brand.addWidget(icon)
+        bt = QtWidgets.QVBoxLayout()
+        bt.setSpacing(0)
+        bt.addWidget(_label(APP_DISPLAY, "brand"))
+        bt.addWidget(_label("Antigravity 助手", "brandSub"))
+        brand.addLayout(bt, 1)
+        v.addLayout(brand)
+        v.addSpacing(30)
+
+        self._nav_group = QtWidgets.QButtonGroup(self)
+        self._nav_group.setExclusive(True)
+        self._nav_buttons = []
+        for i, text in enumerate(("打补丁", "账号管理", "使用帮助")):
+            b = _btn(text, "nav")
+            b.setCheckable(True)
+            b.setMinimumHeight(46)
+            b.clicked.connect(lambda _=False, idx=i: self._go(idx))
+            self._nav_group.addButton(b, i)
+            self._nav_buttons.append(b)
+            v.addWidget(b)
+        v.addStretch(1)
+        v.addWidget(_label("仅限内部使用 · 请勿外传", "sideFoot", wrap=True))
+        return side
+
+    def _go(self, idx: int) -> None:
+        self._nav_buttons[idx].setChecked(True)
+        self.stack.setCurrentIndex(idx)
+        self.log_card.setVisible(idx != 2)
+
+    def _page(self, title: str, sub: str) -> tuple[QtWidgets.QWidget, QtWidgets.QVBoxLayout]:
+        """带滚动的页面骨架，返回 (页面, 内容布局)。"""
         scroll = QtWidgets.QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QtWidgets.QFrame.NoFrame)
         scroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
-        scroll.setStyleSheet("QScrollArea{background:transparent;border:none;}")
-        scroll.viewport().setStyleSheet("background:transparent;")
-        tab_lay.addWidget(scroll)
+        scroll.viewport().setObjectName("pageViewport")
         content = QtWidgets.QWidget()
-        content.setStyleSheet("background:transparent;")
+        content.setObjectName("pageContent")
         lay = QtWidgets.QVBoxLayout(content)
-        lay.setContentsMargins(18, 18, 18, 18)
-        lay.setSpacing(14)
+        lay.setContentsMargins(0, 0, 6, 0)
+        lay.setSpacing(16)
+        lay.addWidget(_label(title, "pageTitle"))
+        lay.addWidget(_label(sub, "pageSub", wrap=True))
+        lay.addSpacing(4)
         scroll.setWidget(content)
+        return scroll, lay
 
-        self.table = QtWidgets.QTableWidget(len(manager.TARGETS), 3)
-        self.table.setHorizontalHeaderLabels(["应用", "状态", "路径"])
-        self.table.verticalHeader().setVisible(False)
-        self.table.setShowGrid(False)
-        self.table.verticalHeader().setDefaultSectionSize(54)
-        self.table.horizontalHeader().setFixedHeight(44)
-        self.table.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
-        self.table.setFixedHeight(len(manager.TARGETS) * 54 + 48)
-        self.table.setSizePolicy(QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Fixed)
-        self.table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
-        self.table.setSelectionMode(QtWidgets.QAbstractItemView.ExtendedSelection)
-        self.table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
-        self.table.setFocusPolicy(QtCore.Qt.NoFocus)
-        hh = self.table.horizontalHeader()
-        hh.setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeToContents)
-        hh.setSectionResizeMode(1, QtWidgets.QHeaderView.Fixed)
-        hh.setSectionResizeMode(2, QtWidgets.QHeaderView.Stretch)
-        hh.setHighlightSections(False)
-        self.table.setColumnWidth(1, 165)
-        for row, target in enumerate(manager.TARGETS):
-            name = QtWidgets.QTableWidgetItem("  " + manager.SPEC[target]["name"])
-            name.setData(QtCore.Qt.UserRole, target)
-            f = name.font()
-            f.setWeight(QtGui.QFont.DemiBold)
-            name.setFont(f)
-            self.table.setItem(row, 0, name)
-            self.table.setItem(row, 1, QtWidgets.QTableWidgetItem(""))
-            self.table.setItem(row, 2, QtWidgets.QTableWidgetItem(""))
-        pal = self.table.palette()
-        pal.setColor(QtGui.QPalette.Highlight, QtGui.QColor(255, 106, 0, 36))
-        pal.setColor(QtGui.QPalette.HighlightedText, QtGui.QColor("#1b1d22"))
-        self.table.setPalette(pal)
-        lay.addWidget(self.table)
+    # ---- 补丁页 -----------------------------------------------------------
+    def _build_patches_tab(self) -> QtWidgets.QWidget:
+        page, lay = self._page(
+            "打补丁", "解除 Antigravity（反重力）的地区 / 资格限制。原文件会自动备份，随时可还原。")
 
-        btns = QtWidgets.QHBoxLayout()
-        btns.setSpacing(10)
-        self.btn_rescan = QtWidgets.QPushButton("重新扫描")
-        self.btn_rescan.clicked.connect(self.rescan)
-        self.btn_restore_sel = QtWidgets.QPushButton("还原（选中）")
-        self.btn_restore_sel.clicked.connect(lambda: self._do_restore(self._selected_targets()))
-        self.btn_restore_all = QtWidgets.QPushButton("一键还原")
-        self.btn_restore_all.clicked.connect(lambda: self._do_restore(list(manager.TARGETS)))
-        self.btn_patch_sel = QtWidgets.QPushButton("打补丁（选中）")
-        self.btn_patch_sel.clicked.connect(lambda: self._do_patch(self._selected_targets()))
-        self.btn_patch_all = QtWidgets.QPushButton("一键打补丁")
-        self.btn_patch_all.setObjectName("primary")
-        self.btn_patch_all.clicked.connect(lambda: self._do_patch(list(manager.TARGETS)))
-        for b in (self.btn_rescan, self.btn_restore_sel, self.btn_restore_all):
-            btns.addWidget(b)
-        btns.addStretch(1)
-        btns.addWidget(self.btn_patch_sel)
-        btns.addWidget(self.btn_patch_all)
-        lay.addLayout(btns)
+        # 状态总览卡片
+        hero = _card()
+        hl = QtWidgets.QHBoxLayout(hero)
+        hl.setContentsMargins(26, 24, 26, 24)
+        hl.setSpacing(20)
+        self.hero_icon = StateIcon()
+        hl.addWidget(self.hero_icon)
+        ht = QtWidgets.QVBoxLayout()
+        ht.setSpacing(4)
+        self.hero_title = _label("正在检测…", "heroTitle")
+        self.hero_desc = _label("正在查找本机安装的反重力组件", "muted", wrap=True)
+        ht.addWidget(self.hero_title)
+        ht.addWidget(self.hero_desc)
+        hl.addLayout(ht, 1)
+        self.btn_restore_all = _btn("全部还原", None,
+                                    lambda: self._do_restore(self._found_targets()))
+        self.btn_restore_all.setMinimumHeight(48)
+        self.btn_patch_all = _btn("一键打补丁", "hero",
+                                  lambda: self._do_patch(self._found_targets()))
+        self.btn_patch_all.setMinimumHeight(48)
+        hl.addWidget(self.btn_restore_all)
+        hl.addWidget(self.btn_patch_all)
+        lay.addWidget(hero)
 
-        self.chk_autofix = QtWidgets.QCheckBox("反重力更新后，打开软件自动重新打补丁")
+        # 组件列表卡片
+        comp = _card()
+        cl = QtWidgets.QVBoxLayout(comp)
+        cl.setContentsMargins(26, 18, 26, 10)
+        cl.setSpacing(0)
+        top = QtWidgets.QHBoxLayout()
+        top.addWidget(_label("组件状态", "sectionTitle"))
+        top.addStretch(1)
+        self.btn_rescan = _btn("\u21bb  重新检测", "ghost", self.rescan)
+        top.addWidget(self.btn_rescan)
+        cl.addLayout(top)
+        cl.addSpacing(8)
+        for target in manager.TARGETS:
+            cl.addWidget(_divider())
+            row = QtWidgets.QWidget()
+            rl = QtWidgets.QHBoxLayout(row)
+            rl.setContentsMargins(0, 14, 0, 14)
+            rl.setSpacing(16)
+            tv = QtWidgets.QVBoxLayout()
+            tv.setSpacing(3)
+            tv.addWidget(_label(manager.SPEC[target]["name"], "appName"))
+            path = _label(EM_DASH, "appPath")
+            path.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Preferred)
+            path.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
+            tv.addWidget(path)
+            rl.addLayout(tv, 1)
+            badge = Badge()
+            badge.set_status(None)
+            rl.addWidget(badge, 0, QtCore.Qt.AlignVCenter)
+            act = _btn("打补丁", None)
+            act.setFixedWidth(104)
+            act.clicked.connect(lambda _=False, t=target: self._row_action(t))
+            rl.addWidget(act, 0, QtCore.Qt.AlignVCenter)
+            cl.addWidget(row)
+            self._rows[target] = (path, badge, act)
+        lay.addWidget(comp)
+
+        # 设置卡片
+        st = _card()
+        sl = QtWidgets.QVBoxLayout(st)
+        sl.setContentsMargins(26, 20, 26, 20)
+        sl.setSpacing(14)
+        sl.addWidget(_label("设置", "sectionTitle"))
+        self.chk_autofix = QtWidgets.QCheckBox("反重力更新后，打开本软件时自动重新打补丁（推荐）")
         self.chk_autofix.setChecked(True)
-        lay.addWidget(self.chk_autofix)
-
+        sl.addWidget(self.chk_autofix)
         if IS_MACOS:
-            lv_tip = QtWidgets.QLabel(
-                "macOS：已自动处理库校验（Electron 应用必需），无需手动设置")
-            lv_tip.setStyleSheet("color:#8a9099;")
-            lay.addWidget(lv_tip)
+            sl.addWidget(_label("macOS 的库校验已自动处理，无需额外设置。", "muted", wrap=True))
         self.chk_disable_lv = None
 
-        adv = QtWidgets.QGroupBox("自定义路径（可选，覆盖自动检测）")
-        adv.setCheckable(True)
-        adv.setChecked(False)
-        adv_outer = QtWidgets.QVBoxLayout(adv)
-        adv_outer.setContentsMargins(0, 6, 0, 0)
-        adv_inner = QtWidgets.QWidget()
-        adv_inner.setVisible(False)
-        adv.toggled.connect(adv_inner.setVisible)
-        adv_outer.addWidget(adv_inner)
-        form = QtWidgets.QFormLayout(adv_inner)
-        form.setContentsMargins(0, 0, 0, 0)
-        form.setSpacing(10)
+        self.chk_custom = QtWidgets.QCheckBox("手动指定安装路径（自动检测不到时使用）")
+        sl.addWidget(self.chk_custom)
+        adv = QtWidgets.QWidget()
+        adv.setVisible(False)
+        self.chk_custom.toggled.connect(adv.setVisible)
+        form = QtWidgets.QFormLayout(adv)
+        form.setContentsMargins(30, 4, 0, 0)
+        form.setHorizontalSpacing(14)
+        form.setVerticalSpacing(10)
         for target in manager.TARGETS:
             edit = QtWidgets.QLineEdit()
-            edit.setPlaceholderText(f"自动检测 {manager.SPEC[target]['name']}")
-            browse = QtWidgets.QPushButton("浏览…")
-            browse.setFixedWidth(78)
-            browse.clicked.connect(lambda _=False, e=edit: self._browse_into(e))
+            edit.setPlaceholderText("留空 = 自动检测")
+            browse = _btn("选择…", None, lambda _=False, e=edit: self._browse_into(e))
             roww = QtWidgets.QWidget()
             rl = QtWidgets.QHBoxLayout(roww)
             rl.setContentsMargins(0, 0, 0, 0)
@@ -473,207 +653,205 @@ class MainWindow(QtWidgets.QMainWindow):
             rl.addWidget(browse)
             form.addRow(manager.SPEC[target]["name"], roww)
             self._path_edits[target] = edit
-        lay.addWidget(adv)
+        sl.addWidget(adv)
+        lay.addWidget(st)
         lay.addStretch(1)
 
-        self._patch_buttons = [
-            self.btn_rescan, self.btn_patch_sel, self.btn_restore_sel,
-            self.btn_patch_all, self.btn_restore_all,
-        ]
-        return tab
+        self._patch_buttons = [self.btn_rescan, self.btn_patch_all, self.btn_restore_all] + \
+            [r[2] for r in self._rows.values()]
+        return page
 
     def _browse_into(self, edit: QtWidgets.QLineEdit) -> None:
         path, _ = QtWidgets.QFileDialog.getOpenFileName(self, "选择可执行文件")
         if path:
             edit.setText(path)
 
+    def _found_targets(self) -> list[str]:
+        found = [t for t in manager.TARGETS if self._last_paths.get(t)]
+        return found or list(manager.TARGETS)
+
+    def _row_action(self, target: str) -> None:
+        if self._last_status.get(target) == "patched":
+            self._do_restore([target])
+        else:
+            self._do_patch([target])
+
     # ---- 账号页 -----------------------------------------------------------
     def _build_accounts_tab(self) -> QtWidgets.QWidget:
-        tab = QtWidgets.QWidget()
-        lay = QtWidgets.QVBoxLayout(tab)
-        lay.setContentsMargins(18, 18, 18, 18)
-        lay.setSpacing(12)
-        self._acct_buttons: list[QtWidgets.QPushButton] = []
+        if IS_WINDOWS:
+            sub = "保存多个 Google 登录档案，一键切换，并查看配额。"
+        elif IS_MACOS:
+            sub = "为反重力创建相互隔离的应用档案，可同时登录多个 Google 账号。"
+        else:
+            sub = "使用谷歌登录写入凭据文件。档案切换与配额查看仅支持 Windows。"
+        page, lay = self._page("账号管理", sub)
+
+        card = _card()
+        cl = QtWidgets.QVBoxLayout(card)
+        cl.setContentsMargins(26, 20, 26, 20)
+        cl.setSpacing(14)
+
+        def toolbar(specs) -> QtWidgets.QHBoxLayout:
+            row = QtWidgets.QHBoxLayout()
+            row.setSpacing(10)
+            for label, slot, oid in specs:
+                if label is None:
+                    row.addStretch(1)
+                    continue
+                b = _btn(label, oid, slot)
+                row.addWidget(b)
+                self._acct_buttons.append(b)
+            return row
 
         if IS_WINDOWS:
             top = QtWidgets.QHBoxLayout()
-            lbl = QtWidgets.QLabel("作用域：")
-            top.addWidget(lbl)
+            top.setSpacing(12)
+            top.addWidget(_label("作用范围", "sectionTitle"))
             self.scope = QtWidgets.QComboBox()
             self.scope.addItem("CLI + 应用 + 扩展", "cli-app")
             self.scope.addItem("IDE", "ide")
+            self.scope.setMinimumWidth(220)
             self.scope.currentIndexChanged.connect(self.refresh_accounts)
             top.addWidget(self.scope)
             top.addStretch(1)
-            lay.addLayout(top)
-
-            self.acct_current = QtWidgets.QLabel("当前账号：" + EM_DASH)
-            lay.addWidget(self.acct_current)
+            self.acct_current = _label("当前账号：" + EM_DASH, "muted")
+            top.addWidget(self.acct_current)
+            cl.addLayout(top)
+            cl.addWidget(_divider())
             self.acct_list = QtWidgets.QListWidget()
-            lay.addWidget(self.acct_list, 1)
-
-            grid = QtWidgets.QHBoxLayout()
-            grid.setSpacing(10)
-            specs = (
-                ("刷新 / 配额", self.acct_usage, None),
-                ("保存当前登录…", self.acct_save, None),
-                ("切换到…", self.acct_switch, "primary"),
-                ("重命名…", self.acct_rename, None),
-                ("删除", self.acct_remove, "danger"),
-                ("登出", self.acct_logout, None),
+            self.acct_list.setMinimumHeight(240)
+            cl.addWidget(self.acct_list, 1)
+            cl.addWidget(_divider())
+            cl.addLayout(toolbar((
                 ("谷歌登录", self.acct_login, None),
-            )
-            for label, slot, oid in specs:
-                b = QtWidgets.QPushButton(label)
-                if oid:
-                    b.setObjectName(oid)
-                b.clicked.connect(slot)
-                grid.addWidget(b)
-                self._acct_buttons.append(b)
-            lay.addLayout(grid)
+                ("保存当前登录…", self.acct_save, None),
+                ("刷新配额", self.acct_usage, None),
+                (None, None, None),
+                ("重命名…", self.acct_rename, "ghost"),
+                ("登出", self.acct_logout, "ghost"),
+                ("删除", self.acct_remove, "danger"),
+                ("切换到此账号", self.acct_switch, "primary"),
+            )))
         elif IS_MACOS:
-            note = QtWidgets.QLabel("macOS：隔离的桌面应用档案 —— 可同时登录多个 Google 账号运行。")
-            note.setObjectName("sectionNote")
-            lay.addWidget(note)
-            self.acct_list = QtWidgets.QListWidget()
-            lay.addWidget(self.acct_list, 1)
-            grid = QtWidgets.QHBoxLayout()
-            grid.setSpacing(10)
-            specs = (("刷新列表", self.refresh_accounts, None),
-                     ("新建档案…", self.mac_create, "primary"),
-                     ("打开", self.mac_open, None), ("修复", self.mac_repair, None))
-            for label, slot, oid in specs:
-                b = QtWidgets.QPushButton(label)
-                if oid:
-                    b.setObjectName(oid)
-                b.clicked.connect(slot)
-                grid.addWidget(b)
-                self._acct_buttons.append(b)
-            grid.addStretch(1)
-            lay.addLayout(grid)
-        else:
-            note = QtWidgets.QLabel(
-                "Linux：使用谷歌登录写入经典凭据文件。\n档案切换与配额监控仅支持 Windows。")
-            note.setObjectName("sectionNote")
-            lay.addWidget(note)
-            b = QtWidgets.QPushButton("谷歌登录")
-            b.setObjectName("primary")
-            b.clicked.connect(self.acct_login)
-            lay.addWidget(b, 0, QtCore.Qt.AlignLeft)
+            top = QtWidgets.QHBoxLayout()
+            top.addWidget(_label("应用档案", "sectionTitle"))
+            top.addStretch(1)
+            b = _btn("\u21bb  刷新", "ghost", self.refresh_accounts)
             self._acct_buttons.append(b)
+            top.addWidget(b)
+            cl.addLayout(top)
+            cl.addWidget(_divider())
+            self.acct_list = QtWidgets.QListWidget()
+            self.acct_list.setMinimumHeight(240)
+            cl.addWidget(self.acct_list, 1)
+            cl.addWidget(_divider())
+            cl.addLayout(toolbar((
+                ("修复", self.mac_repair, None),
+                (None, None, None),
+                ("打开", self.mac_open, None),
+                ("新建档案…", self.mac_create, "primary"),
+            )))
+        else:
+            cl.addWidget(_label("登录后凭据会写入本机的经典凭据文件。", "muted", wrap=True))
+            row = toolbar((("谷歌登录", self.acct_login, "primary"), (None, None, None)))
+            cl.addLayout(row)
             self.acct_list = None
-            lay.addStretch(1)
-        return tab
+        lay.addWidget(card)
+        lay.addStretch(1)
+        return page
 
     # ---- 使用帮助页 -------------------------------------------------------
     def _build_help_tab(self) -> QtWidgets.QWidget:
-        scroll = QtWidgets.QScrollArea()
-        scroll.setWidgetResizable(True)
-        inner = QtWidgets.QWidget()
-        lay = QtWidgets.QVBoxLayout(inner)
-        lay.setContentsMargins(20, 20, 20, 20)
-        lay.setSpacing(14)
+        page, lay = self._page("使用帮助", "三步完成，遇到问题先看下面的常见问题。")
 
-        lay.addWidget(self._help_heading("三步上手"))
+        steps_row = QtWidgets.QHBoxLayout()
+        steps_row.setSpacing(16)
         steps = [
-            ("1", "打补丁", "点「一键打补丁」。软件会<b>先自动关闭反重力</b>（Antigravity）"
-                  "的程序和后台进程，再写入补丁——你不用自己去任务管理器结束进程。"),
-            ("2", "完成", "状态变为绿色「已打补丁」即成功。重新打开反重力即可正常跳转浏览器登录。"),
-            ("3", "还原", "想恢复原状时点「一键还原」，会从自动备份（*.agybak）还原原始文件。"),
+            ("1", "一键打补丁", "软件会先自动关闭反重力，再写入补丁，不用自己结束进程。"),
+            ("2", "确认状态", "组件状态显示绿色「已打补丁」即成功，重新打开反重力即可。"),
+            ("3", "需要时还原", "点「全部还原」，从自动备份恢复原始文件。"),
         ]
         for n, title, desc in steps:
-            lay.addWidget(self._help_step(n, title, desc))
+            c = _card()
+            v = QtWidgets.QVBoxLayout(c)
+            v.setContentsMargins(22, 22, 22, 22)
+            v.setSpacing(8)
+            badge = QtWidgets.QLabel(n)
+            badge.setFixedSize(34, 34)
+            badge.setAlignment(QtCore.Qt.AlignCenter)
+            badge.setStyleSheet(
+                f"background:#fff2e8;color:{ACCENT};border-radius:17px;font-weight:700;")
+            v.addWidget(badge)
+            v.addSpacing(4)
+            v.addWidget(_label(title, "sectionTitle"))
+            v.addWidget(_label(desc, "muted", wrap=True))
+            v.addStretch(1)
+            steps_row.addWidget(c, 1)
+        lay.addLayout(steps_row)
 
-        lay.addSpacing(6)
-        lay.addWidget(self._help_heading("常见问题"))
+        faq = _card()
+        fl = QtWidgets.QVBoxLayout(faq)
+        fl.setContentsMargins(26, 20, 26, 12)
+        fl.setSpacing(0)
+        fl.addWidget(_label("常见问题", "sectionTitle"))
+        fl.addSpacing(10)
         faqs = [
-            ("反重力更新后又不行了怎么办？",
-             "重新打开本软件即可——默认开启「更新后自动重新打补丁」，"
-             "检测到被更新覆盖会自动重打一次。也可随时手动点「一键打补丁」。"),
+            ("反重力更新后又不行了？",
+             "重新打开本软件即可。默认开启「更新后自动重新打补丁」，检测到被覆盖会自动重打；"
+             "也可以随时手动点「一键打补丁」。"),
             ("提示没有权限 / 写入失败？",
-             "Windows 右键以管理员身份运行；macOS 在「系统设置 → 隐私与安全性 → App 管理」"
-             "里允许本软件修改应用，改完重启软件再试。"),
-            ("杀毒软件 / SmartScreen 报警？",
-             "补丁工具会修改程序文件，可能被误报。本软件开源、可自行编译，"
-             "添加信任或点「仍要运行」即可。"),
+             "Windows：右键「以管理员身份运行」。macOS：在「系统设置 → 隐私与安全性 → App 管理」"
+             "中允许本软件，然后重启本软件再试。"),
+            ("杀毒软件或系统拦截？",
+             "补丁会修改程序文件，可能被误报。添加信任或选择「仍要运行」即可。"),
             ("会影响账号或扣费吗？",
-             "补丁只处理本地的「地域/资格」校验，不触碰服务器鉴权，也不解锁付费功能。"
-             "原文件自动备份为 *.agybak，可随时一键还原。"),
+             "只处理本地的地区 / 资格校验，不碰服务器鉴权，也不解锁付费功能。"
+             "原文件自动备份为 *.agybak，可随时还原。"),
         ]
-        for q, a in faqs:
-            lay.addWidget(self._help_faq(q, a))
+        for i, (q, a) in enumerate(faqs):
+            if i:
+                fl.addWidget(_divider())
+            item = QtWidgets.QWidget()
+            il = QtWidgets.QVBoxLayout(item)
+            il.setContentsMargins(0, 14, 0, 14)
+            il.setSpacing(6)
+            il.addWidget(_label(q, "appName", wrap=True))
+            il.addWidget(_label(a, "muted", wrap=True))
+            fl.addWidget(item)
+        lay.addWidget(faq)
         lay.addStretch(1)
-
-        scroll.setWidget(inner)
-        return scroll
-
-    def _help_heading(self, text: str) -> QtWidgets.QLabel:
-        lbl = QtWidgets.QLabel(text)
-        lbl.setStyleSheet('font-family:"MiSans Semibold","MiSans";font-size:19px;'
-                          'font-weight:600;color:#15171c;')
-        return lbl
-
-    def _help_step(self, num: str, title: str, desc: str) -> QtWidgets.QFrame:
-        card = QtWidgets.QFrame()
-        card.setObjectName("card")
-        lay = QtWidgets.QHBoxLayout(card)
-        lay.setContentsMargins(18, 16, 18, 16)
-        lay.setSpacing(16)
-        badge = QtWidgets.QLabel(num)
-        badge.setFixedSize(40, 40)
-        badge.setAlignment(QtCore.Qt.AlignCenter)
-        badge.setStyleSheet(
-            f"background:{MI_ORANGE};color:#fff;border-radius:20px;"
-            f'font-family:"MiSans Semibold";font-size:19px;font-weight:600;')
-        lay.addWidget(badge, 0, QtCore.Qt.AlignTop)
-        box = QtWidgets.QVBoxLayout()
-        box.setSpacing(4)
-        t = QtWidgets.QLabel(title)
-        t.setStyleSheet('font-family:"MiSans Semibold","MiSans";font-size:17px;'
-                        'font-weight:600;color:#15171c;')
-        d = QtWidgets.QLabel(desc)
-        d.setWordWrap(True)
-        d.setStyleSheet("color:#4a4f59;font-size:16px;line-height:150%;")
-        box.addWidget(t)
-        box.addWidget(d)
-        lay.addLayout(box, 1)
-        return card
-
-    def _help_faq(self, q: str, a: str) -> QtWidgets.QFrame:
-        card = QtWidgets.QFrame()
-        card.setObjectName("card")
-        lay = QtWidgets.QVBoxLayout(card)
-        lay.setContentsMargins(18, 14, 18, 14)
-        lay.setSpacing(6)
-        qq = QtWidgets.QLabel("Q  " + q)
-        qq.setWordWrap(True)
-        qq.setStyleSheet('font-family:"MiSans Semibold","MiSans";font-size:16px;'
-                         'font-weight:600;color:#15171c;')
-        aa = QtWidgets.QLabel(a)
-        aa.setWordWrap(True)
-        aa.setStyleSheet("color:#4a4f59;font-size:16px;")
-        lay.addWidget(qq)
-        lay.addWidget(aa)
-        return card
+        return page
 
     # ---- 日志 -------------------------------------------------------------
     def _build_log(self) -> QtWidgets.QWidget:
-        box = QtWidgets.QGroupBox("输出日志")
-        lay = QtWidgets.QVBoxLayout(box)
-        lay.setContentsMargins(2, 12, 2, 2)
+        card = _card()
+        v = QtWidgets.QVBoxLayout(card)
+        v.setContentsMargins(1, 1, 1, 1)
+        v.setSpacing(0)
+        head = QtWidgets.QHBoxLayout()
+        head.setContentsMargins(24, 10, 14, 8)
+        head.addWidget(_label("运行日志", "sectionTitle"))
+        head.addStretch(1)
+        self.btn_log_toggle = _btn("展开", "ghost", lambda: self._toggle_log())
+        clear = _btn("清空", "ghost")
+        head.addWidget(clear)
+        head.addWidget(self.btn_log_toggle)
+        v.addLayout(head)
+        v.addWidget(_divider())
         self.log = QtWidgets.QPlainTextEdit()
         self.log.setObjectName("log")
         self.log.setReadOnly(True)
         self.log.setMaximumBlockCount(5000)
-        self.log.setMaximumHeight(230)
-        lay.addWidget(self.log)
-        row = QtWidgets.QHBoxLayout()
-        row.addStretch(1)
-        clear = QtWidgets.QPushButton("清空")
+        self.log.setFixedHeight(120)
         clear.clicked.connect(self.log.clear)
-        row.addWidget(clear)
-        lay.addLayout(row)
-        return box
+        v.addWidget(self.log)
+        self.log.setVisible(False)  # 默认收起，执行操作时自动展开
+        return card
+
+    def _toggle_log(self, show: bool | None = None) -> None:
+        vis = (not self.log.isVisible()) if show is None else show
+        self.log.setVisible(vis)
+        self.btn_log_toggle.setText("收起" if vis else "展开")
 
     def _append_log(self, text: str) -> None:
         self.log.moveCursor(QtGui.QTextCursor.End)
@@ -684,20 +862,33 @@ class MainWindow(QtWidgets.QMainWindow):
     def _overrides(self) -> dict[str, str | None]:
         return {t: (e.text().strip() or None) for t, e in self._path_edits.items()}
 
-    def _selected_targets(self) -> list[str]:
-        targets = [item.data(QtCore.Qt.UserRole)
-                   for item in self.table.selectedItems() if item.column() == 0]
-        return [t for t in manager.TARGETS if t in set(targets)]
-
     def _set_busy(self, busy: bool) -> None:
-        for b in getattr(self, "_patch_buttons", []):
+        for b in self._patch_buttons + self._acct_buttons:
             b.setEnabled(not busy)
-        for b in getattr(self, "_acct_buttons", []):
-            b.setEnabled(not busy)
+        if not busy:
+            self._refresh_row_buttons()
         if busy:
             QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
         else:
             QtWidgets.QApplication.restoreOverrideCursor()
+
+    def _refresh_row_buttons(self) -> None:
+        busy = self._worker is not None and self._worker.isRunning()
+        for target, (_path, _badge, act) in self._rows.items():
+            st = self._last_status.get(target)
+            found = bool(self._last_paths.get(target))
+            if st == "patched":
+                act.setText("还原")
+                act.setObjectName("")
+            else:
+                act.setText("打补丁")
+                act.setObjectName("")
+            act.setStyle(act.style())
+            act.setEnabled(found and not busy)
+        any_found = any(self._last_paths.get(t) for t in manager.TARGETS)
+        if self._last_paths and not busy:
+            self.btn_patch_all.setEnabled(any_found)
+            self.btn_restore_all.setEnabled(any_found)
 
     def _run_async(self, fn: Callable[[], int], after: Callable[[], None] | None = None) -> None:
         if self._worker is not None and self._worker.isRunning():
@@ -712,15 +903,34 @@ class MainWindow(QtWidgets.QMainWindow):
             if err:
                 self._append_log(f"\n[错误] {err}\n")
             self._append_log(f"\n[完成，返回码 {rc}]\n")
-            self._set_busy(False)
             self._worker = None
+            self._set_busy(False)
             if after:
                 after()
 
         worker.done.connect(_finished)
         worker.start()
 
-    # ---- 扫描 -------------------------------------------------------------
+    # ---- 状态总览 ---------------------------------------------------------
+    def _update_hero(self) -> None:
+        found = [t for t in manager.TARGETS if self._last_paths.get(t)]
+        need = [t for t in found if self._last_status.get(t) != "patched"]
+        if not found:
+            self.hero_icon.set_state("#8a919f", "#f2f3f5", "?")
+            self.hero_title.setText("没有检测到反重力")
+            self.hero_desc.setText("请先安装 Antigravity；装在非默认位置时，可在下方「设置」里手动指定路径。")
+            self.btn_patch_all.setText("一键打补丁")
+        elif not need:
+            self.hero_icon.set_state("#1a7f37", "#e7f5ec", "\u2713")
+            self.hero_title.setText("全部已打补丁")
+            self.hero_desc.setText(f"已检测到 {len(found)} 个组件，全部处理完成，可正常使用。")
+            self.btn_patch_all.setText("重新打补丁")
+        else:
+            self.hero_icon.set_state("#c25100", "#fff1e6", "!")
+            self.hero_title.setText(f"有 {len(need)} 个组件需要打补丁")
+            self.hero_desc.setText("点「一键打补丁」即可，会先自动关闭反重力。")
+            self.btn_patch_all.setText("一键打补丁")
+
     def rescan(self) -> None:
         overrides = self._overrides()
 
@@ -744,20 +954,14 @@ class MainWindow(QtWidgets.QMainWindow):
 
     @QtCore.Slot(object, object)
     def _apply_scan_ui(self, paths: dict, status: dict) -> None:
-        for row, target in enumerate(manager.TARGETS):
-            label = status.get(target, "unknown")
-            fg = _STATUS_COLORS.get(label, ("#1b1d22", ""))[0]
-            cell = QtWidgets.QTableWidgetItem(f"{_STATUS_ICON.get(label, '?')}  {_zh(label)}")
-            cell.setTextAlignment(QtCore.Qt.AlignCenter)
-            cell.setForeground(QtGui.QBrush(QtGui.QColor(fg)))
-            fnt = cell.font()
-            fnt.setBold(True)
-            cell.setFont(fnt)
-            self.table.setItem(row, 1, cell)
-            loc = QtWidgets.QTableWidgetItem("  " + (paths.get(target) or EM_DASH))
-            if not paths.get(target):
-                loc.setForeground(QtGui.QBrush(QtGui.QColor("#9aa0a8")))
-            self.table.setItem(row, 2, loc)
+        self._last_paths, self._last_status = dict(paths), dict(status)
+        for target, (path_lbl, badge, _act) in self._rows.items():
+            p = paths.get(target)
+            badge.set_status(status.get(target, "unknown"))
+            path_lbl.setText(_middle_elide(p) if p else "未安装或未找到")
+            path_lbl.setToolTip(p or "")
+        self._update_hero()
+        self._refresh_row_buttons()
 
         # 反重力更新后自动重打（每次程序运行最多自动一次，避免循环）
         if (getattr(self, "chk_autofix", None) and self.chk_autofix.isChecked()
@@ -767,6 +971,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 self._autofix_attempted = True
                 self._autofixing = True
                 names = "、".join(manager.SPEC[t]["name"] for t in refix)
+                self._toggle_log(True)
                 self._append_log(f"\n检测到反重力已更新，正在自动重新打补丁：{names}\n")
                 self._run_async(
                     lambda: self._patch_job(refix, self._overrides(), False),
@@ -798,6 +1003,7 @@ class MainWindow(QtWidgets.QMainWindow):
         ) != QtWidgets.QMessageBox.Yes:
             return
         self.log.clear()
+        self._toggle_log(True)
         self._append_log(f"=== 打补丁：{names} ===\n")
         self._run_async(lambda: self._patch_job(targets, overrides, disable_lv),
                         after=self.rescan)
@@ -808,6 +1014,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         overrides = self._overrides()
         names = "、".join(manager.SPEC[t]["name"] for t in targets)
+        self._toggle_log(True)
         self._append_log(f"\n=== 还原：{names} ===\n")
         self._run_async(lambda: manager.run("restore", targets, overrides),
                         after=self.rescan)
@@ -945,23 +1152,10 @@ def _verify_password(pw: str) -> bool:
 
 
 def _require_unlock() -> bool:
-    """未设口令则直接放行；否则弹窗要求输入，最多 5 次，取消或超次则拒绝。"""
+    """未设口令则直接放行；否则弹出解锁窗口，最多 5 次，取消或超次则拒绝。"""
     if not _unlock_enabled():
         return True
-    for remaining in range(5, 0, -1):
-        pw, ok = QtWidgets.QInputDialog.getText(
-            None, f"解锁 {APP_DISPLAY}", "请输入启动口令：",
-            QtWidgets.QLineEdit.Password)
-        if not ok:
-            return False  # 用户点了取消
-        if _verify_password(pw):
-            return True
-        if remaining - 1 > 0:
-            QtWidgets.QMessageBox.warning(
-                None, "口令错误", f"口令不正确，还可以再试 {remaining - 1} 次。")
-    QtWidgets.QMessageBox.critical(
-        None, "已锁定", "口令错误次数过多，软件将退出。")
-    return False
+    return UnlockDialog().exec() == QtWidgets.QDialog.Accepted
 
 
 def main() -> int:
